@@ -1,0 +1,100 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+model Docente {
+  id        String   @id @default(uuid())
+  nombre    String
+  correo    String   @unique
+  creado_en DateTime @default(now())
+  sesiones  Sesion[]
+  docenteCursos DocenteCurso[]
+}
+
+model Dispositivo {
+  id         String   @id @default(uuid())
+  nombre     String
+  aula       String?
+  creado_en  DateTime @default(now())
+  sesiones   Sesion[]
+  asistencias Asistencia[]
+}
+
+model Curso {
+  id          String   @id @default(uuid())
+  nombre      String
+  aula        String?
+  creado_en   DateTime @default(now())
+  inscripciones Inscripcion[]
+  sesiones    Sesion[]
+  asistencias Asistencia[]
+  docenteCursos DocenteCurso[]
+}
+
+model Alumno {
+  id         String   @id @default(uuid())
+  dni        String?  @unique
+  nombre     String
+  rfid_uid   String   @unique
+  creado_en  DateTime @default(now())
+  inscripciones Inscripcion[]
+  asistencias  Asistencia[]
+}
+
+model Inscripcion {
+  id        String  @id @default(uuid())
+  alumno    Alumno  @relation(fields: [alumno_id], references: [id])
+  alumno_id String
+  curso     Curso   @relation(fields: [curso_id], references: [id])
+  curso_id  String
+  estado    String? @default("activo")
+  @@unique([alumno_id, curso_id])
+}
+
+model Sesion {
+  id            String      @id @default(uuid())
+  dispositivo   Dispositivo @relation(fields: [dispositivo_id], references: [id])
+  dispositivo_id String
+  curso         Curso       @relation(fields: [curso_id], references: [id])
+  curso_id      String
+  docente       Docente     @relation(fields: [docente_id], references: [id])
+  docente_id    String
+  inicio_en     DateTime    @default(now())
+  fin_en        DateTime?
+  @@index([dispositivo_id, fin_en])
+}
+
+model Asistencia {
+  id             String      @id @default(uuid())
+  alumno         Alumno?     @relation(fields: [alumno_id], references: [id])
+  alumno_id      String?
+  curso          Curso?      @relation(fields: [curso_id], references: [id])
+  curso_id       String?
+  dispositivo    Dispositivo?@relation(fields: [dispositivo_id], references: [id])
+  dispositivo_id String?
+  visto_en       DateTime    @default(now())
+  rfid_crudo     String
+  estado         String      @default("presente") // 'presente' | 'tarde' | 'no_inscripto' | 'invalido' | 'sin_sesion'
+  @@index([alumno_id, visto_en])
+  @@index([curso_id,  visto_en])
+}
+
+model DocenteCurso {
+  id         String  @id @default(uuid())
+  docente    Docente @relation(fields: [docente_id], references: [id])
+  docente_id String
+  curso      Curso   @relation(fields: [curso_id], references: [id])
+  curso_id   String
+
+  @@unique([docente_id, curso_id])
+}
