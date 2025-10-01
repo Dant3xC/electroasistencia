@@ -74,3 +74,10 @@ export const Asistencia = z.object({
     rfid_crudo: z.string(),
     estado: z.enum(["presente", "tarde", "no_inscripto", "invalido", "sin_sesion"]),
 });
+
+export const Docente = z.object({
+    id: z.string(),
+    nombre: z.string(),
+    email: z.string().email().nullable().optional(),
+    creado_en: FechaISO,
+});
