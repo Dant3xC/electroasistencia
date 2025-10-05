@@ -80,8 +80,22 @@ export async function apiListarDocentes(cursoId?: string) {
     return jsonFetch<Docente[]>(url);
 }
 
-/* -------------------- (Opcional) Alumnos -------------------- */
-export async function apiListarAlumnos() {
-    // crea el endpoint si lo necesitas: /api/alumnos
-    return jsonFetch<Alumno[]>(`${base}/api/alumnos`);
+// para eliminar asistencias inválidas o todas
+export async function apiPurgeInvalid(params: { dispositivoId?: string; cursoId?: string; todo?: boolean } = {}) {
+    const q = new URLSearchParams();
+    if (params.dispositivoId) q.set("dispositivoId", params.dispositivoId);
+    if (params.cursoId) q.set("cursoId", params.cursoId);
+    if (params.todo) q.set("todo", "1");
+    const res = await fetch(`/api/asistencias/purge-invalid?${q.toString()}`, { method: "DELETE" });
+    return res.json() as Promise<{ ok: boolean; borradas: number }>;
 }
+
+export async function apiPurgeAll(params: { dispositivoId?: string; cursoId?: string; todo?: boolean } = {}) {
+    const q = new URLSearchParams();
+    if (params.dispositivoId) q.set("dispositivoId", params.dispositivoId);
+    if (params.cursoId) q.set("cursoId", params.cursoId);
+    if (params.todo) q.set("todo", "1");
+    const res = await fetch(`/api/asistencias/purge-all?${q.toString()}`, { method: "DELETE" });
+    return res.json() as Promise<{ ok: boolean; borradas: number }>;
+}
+

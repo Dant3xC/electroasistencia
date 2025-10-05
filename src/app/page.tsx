@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   apiIniciarSesion,
   apiFinalizarSesion,
+  apiPurgeInvalid, apiPurgeAll,
 } from "@/lib/api-client";
 
 /* ---------- Tipos ---------- */
@@ -254,6 +255,42 @@ export default function UCASALPanel() {
               <BtnGhost onClick={onFinalizar} disabled={loading || !dispositivoId}>
                 Finalizar sesión
               </BtnGhost>
+              {/* NUEVOS: solo habilitados si hay dispositivo seleccionado */}
+          <BtnGhost
+            onClick={async () => {
+              if (!dispositivoId) { setMsg("Selecciona dispositivo."); return; }
+              if (!confirm("¿Borrar asistencias INVÁLIDAS de HOY de este dispositivo?")) return;
+              setLoading(true);
+              try {
+                const r = await apiPurgeInvalid({ dispositivoId }); // hoy por defecto
+                setMsg(`Inválidas borradas: ${r.borradas}`);
+                // refresca la vista actual
+                if (enSesion) await loadDelDia();
+                else if (resumen) setResumen(resumen.filter(x => x.estado_final !== "ausente")); // opcional
+              } catch (e: any) { setMsg("Error al borrar inválidas: " + e?.message); }
+              finally { setLoading(false); }
+            }}
+            disabled={loading || !dispositivoId}
+          >
+            Borrar inválidas (hoy)
+          </BtnGhost>
+
+          <BtnGhost
+            onClick={async () => {
+              if (!dispositivoId) { setMsg("Selecciona dispositivo."); return; }
+              if (!confirm("⚠️ Esto borrará TODAS las asistencias de HOY de este dispositivo. ¿Continuar?")) return;
+              setLoading(true);
+              try {
+                const r = await apiPurgeAll({ dispositivoId }); // hoy por defecto
+                setMsg(`Asistencias borradas: ${r.borradas}`);
+                if (enSesion) await loadDelDia(); else setResumen(null);
+              } catch (e: any) { setMsg("Error al borrar asistencias: " + e?.message); }
+              finally { setLoading(false); }
+            }}
+            disabled={loading || !dispositivoId}
+          >
+            Borrar asistencias (hoy)
+          </BtnGhost>
               {msg && <span className="text-sm text-u-navy/80 ml-2">{msg}</span>}
             </div>
           </div>
