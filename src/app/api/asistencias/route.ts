@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     // Buscar sesión activa
     const sesion = await prisma.sesion.findFirst({
         where: { dispositivo_id: dispositivoId, fin_en: null },
-        select: { id: true, curso_id: true, dispositivo_id: true },
+        select: { id: true, curso_id: true, dispositivo_id: true, inicio_en: true },
     });
 
     if (!sesion) {
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: false, estado: 'sin_sesion', id: ev.id }, { status: 200 });
     }
 
-    // Buscar alumno
+    // Buscar alumno por UID
     const alumno = await prisma.alumno.findUnique({ where: { rfid_uid: uid } });
     if (!alumno) {
         const ev = await prisma.asistencia.create({
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: false, estado: 'invalido', id: ev.id }, { status: 200 });
     }
 
-    // Verificar inscripción
+    // Verificar inscripción en el curso de la sesión
     const insc = await prisma.inscripcion.findFirst({
         where: { alumno_id: alumno.id, curso_id: sesion.curso_id, estado: 'activo' },
     });
@@ -60,7 +60,41 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: false, estado: 'no_inscripto', id: ev.id }, { status: 200 });
     }
 
-    // Registrar asistencia válida
+    // ventana de antirrebote (30 minutos)
+    const REBOTE_MIN = 30;
+    const reboteMs = REBOTE_MIN * 60 * 1000;
+
+    // Último registro del alumno en esta misma sesión (desde que inició)
+    const ultimo = await prisma.asistencia.findFirst({
+        where: {
+            alumno_id: alumno.id,
+            curso_id: sesion.curso_id,
+            visto_en: { gte: sesion.inicio_en }, // dentro de la sesión actual
+        },
+        orderBy: { visto_en: 'desc' },
+        select: { id: true, visto_en: true, estado: true },
+    });
+
+    if (ultimo) {
+        const delta = ahora.getTime() - new Date(ultimo.visto_en).getTime();
+
+        // 1) Antirrebote: si está dentro de la ventana, ignorar
+        if (delta < reboteMs) {
+            return NextResponse.json(
+                { ok: false, estado: 'rebote', id: ultimo.id, minutos_bloqueo: REBOTE_MIN },
+                { status: 200 }
+            );
+        }
+
+        // 2) Ya registrado en la sesión: no duplicar presente
+        return NextResponse.json(
+            { ok: false, estado: 'ya_registrado', id: ultimo.id },
+            { status: 200 }
+        );
+    }
+    // ===========================================================================
+
+    // Registrar asistencia válida (primer pase en la sesión)
     const ev = await prisma.asistencia.create({
         data: {
             rfid_crudo: uid,
@@ -74,6 +108,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, estado: 'presente', id: ev.id }, { status: 201 });
 }
+
 
 export async function GET() {
     const filas = await prisma.asistencia.findMany({

@@ -13,3 +13,4 @@ export type Alumno = z.infer<typeof S.Alumno>;
 export type Curso = z.infer<typeof S.Curso>;
 export type Dispositivo = z.infer<typeof S.Dispositivo>;
 export type Asistencia = z.infer<typeof S.Asistencia>;
+export type Docente = z.infer<typeof S.Docente>;
