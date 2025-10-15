@@ -4,6 +4,9 @@ export default {
     content: ["./src/**/*.{ts,tsx}"],
     theme: {
         extend: {
+            fontFamily: {
+                sans: ["var(--font-poppins)", "sans-serif"],
+            },
             colors: {
                 u: {
                     red: "#b8131a",    // rojo UCASAL

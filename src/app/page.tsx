@@ -1,13 +1,14 @@
 "use client";
 
+import type React from "react";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   apiIniciarSesion,
-  apiFinalizarSesion,
-  apiPurgeInvalid, apiPurgeAll,
+  apiPurgeInvalid,
+  apiPurgeAll,
 } from "@/lib/api-client";
 
-/* ---------- Tipos ---------- */
 type Dispositivo = { id: string; nombre: string; aula?: string | null };
 type Curso = { id: string; nombre: string; aula?: string | null };
 type Docente = { id: string; nombre: string; correo: string };
@@ -26,7 +27,7 @@ type ResumenRow = {
   alumno_id: string;
   alumno_nombre: string;
   estado_final: "presente" | "ausente";
-  llegada: string | null; // para orden de llegada
+  llegada: string | null;
 };
 
 /* ---------- Página ---------- */
@@ -54,7 +55,9 @@ export default function UCASALPanel() {
 
   // data resumen (después de cerrar)
   const [resumen, setResumen] = useState<ResumenRow[] | null>(null);
-  const [orden, setOrden] = useState<"llegada" | "estado" | "alfabetico">("llegada");
+  const [orden, setOrden] = useState<"llegada" | "estado" | "alfabetico">(
+    "llegada"
+  );
   const [ordenDesc, setOrdenDesc] = useState(false);
 
   /* ---------- Carga de catálogos ---------- */
@@ -76,7 +79,11 @@ export default function UCASALPanel() {
       setCurso("");
       return;
     }
-    fetch(`/api/categorias/cursos?dispositivoId=${encodeURIComponent(dispositivoId)}`)
+    fetch(
+      `/api/categorias/cursos?dispositivoId=${encodeURIComponent(
+        dispositivoId
+      )}`
+    )
       .then((r) => r.json())
       .then((cs: Curso[]) => {
         setCursos(cs);
@@ -91,8 +98,12 @@ export default function UCASALPanel() {
       if (!enSesion || !dispositivoId) return;
       try {
         const res = await fetch(
-          `/api/asistencias/del-dia?dispositivoId=${encodeURIComponent(dispositivoId)}`,
-          { cache: "no-store" }
+          `/api/asistencias/del-dia?dispositivoId=${encodeURIComponent(
+            dispositivoId
+          )}`,
+          {
+            cache: "no-store",
+          }
         );
         const data = (await res.json()) as LiveRow[];
         setRows(data);
@@ -103,7 +114,6 @@ export default function UCASALPanel() {
     [enSesion, dispositivoId]
   );
 
-  // interval refresco solo en sesión
   useEffect(() => {
     if (enSesion) {
       loadDelDia();
@@ -125,8 +135,8 @@ export default function UCASALPanel() {
     try {
       const r = await apiIniciarSesion({ dispositivoId, cursoId, docenteId });
       setMsg(`Sesión iniciada: ${r.sesionId}`);
-      setResumen(null);    // limpiar resumen anterior
-      setEnSesion(true);   // activar live del día
+      setResumen(null); // limpiar resumen anterior
+      setEnSesion(true); // activar live del día
       await loadDelDia();
     } catch (e: any) {
       setMsg("Error al iniciar: " + e?.message);
@@ -164,7 +174,6 @@ export default function UCASALPanel() {
     if (!resumen) return [];
     const arr = [...resumen];
     if (orden === "estado") {
-      // presente primero (Asc) o ausente primero (Desc)
       arr.sort((a, b) => {
         if (a.estado_final === b.estado_final) return 0;
         const aVal = a.estado_final === "presente" ? 0 : 1;
@@ -176,10 +185,13 @@ export default function UCASALPanel() {
       arr.sort((a, b) => a.alumno_nombre.localeCompare(b.alumno_nombre));
       if (ordenDesc) arr.reverse();
     } else {
-      // llegada: null al final
       arr.sort((a, b) => {
-        const ta = a.llegada ? new Date(a.llegada).getTime() : Number.MAX_SAFE_INTEGER;
-        const tb = b.llegada ? new Date(b.llegada).getTime() : Number.MAX_SAFE_INTEGER;
+        const ta = a.llegada
+          ? new Date(a.llegada).getTime()
+          : Number.MAX_SAFE_INTEGER;
+        const tb = b.llegada
+          ? new Date(b.llegada).getTime()
+          : Number.MAX_SAFE_INTEGER;
         return ta - tb;
       });
       if (ordenDesc) arr.reverse();
@@ -189,31 +201,49 @@ export default function UCASALPanel() {
 
   /* ---------- Render ---------- */
   return (
-    <div>
-      {/* Barra superior roja */}
-      <header className="bg-u-red text-white">
-        <div className="mx-auto max-w-6xl px-4 py-3 flex items-center gap-4">
-          <div className="h-8 w-8 rounded-full bg-white/95 flex items-center justify-center">
-            <span className="text-u-red font-bold">E</span>
+    <div className="min-h-screen bg-gradient-to-br from-u-gray-50 via-white to-u-gray-100">
+      <header className="bg-gradient-to-r from-u-red via-u-blue to-u-navy shadow-xl border-b-4 border-u-blue">
+        <div className="mx-auto max-w-7xl px-6 py-6">
+          <div className="flex items-center gap-5">
+            <div className="h-16 w-16 rounded-2xl bg-white shadow-lg flex items-center justify-center transform hover:scale-105 transition-transform">
+              <img
+                src="/logo.png"
+                alt="Logo de ElectroAsistencia"
+                className="h-10 w-auto"
+              />
+            </div>
+            <div>
+              <h1 className="text-4xl font-black tracking-tight text-white drop-shadow-lg">
+                Control Inteligente de Asistencia
+              </h1>
+              <p className="text-white/90 text-lg font-medium mt-1">
+                Universidad Católica de Salta
+              </p>
+            </div>
           </div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Electroasistencia · UCASAL</h1>
         </div>
       </header>
 
-      {/* Cinta azul */}
-      <div className="bg-u-blue text-white/90">
-        <div className="mx-auto max-w-6xl px-4 py-2 text-sm">
-          Inicia la clase y visualiza asistencias en vivo.
+      <div className="bg-gradient-to-r from-u-blue to-u-navy text-white shadow-lg">
+        <div className="mx-auto max-w-7xl px-6 py-4">
+          <p className="text-lg font-medium flex items-center gap-3">
+            <span className="inline-block w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+            Inicia la clase y visualiza asistencias en tiempo real
+          </p>
         </div>
       </div>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 space-y-6">
-        {/* Tarjeta sesión */}
-        <section className="bg-white rounded-xl2 border border-u-gray-200 shadow-card">
-          <div className="p-5">
-            <h2 className="text-lg font-semibold text-u-navy mb-3">Sesión de clase</h2>
+      <main className="mx-auto max-w-7xl px-6 py-10 space-y-8">
+        <section className="bg-white rounded-3xl border-2 border-u-gray-200 shadow-2xl overflow-hidden">
+          <div className="bg-gradient-to-r from-u-blue/5 to-u-red/5 px-8 py-6 border-b-2 border-u-gray-200">
+            <h2 className="text-3xl font-bold text-u-navy flex items-center gap-3">
+              <span className="inline-block w-3 h-8 bg-u-red rounded-full"></span>
+              Sesión de Clase
+            </h2>
+          </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+          <div className="p-8">
+            <div className="grid gap-6 lg:grid-cols-3">
               <Select
                 label="Dispositivo / Aula"
                 value={dispositivoId}
@@ -248,175 +278,255 @@ export default function UCASALPanel() {
               />
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-8 flex flex-wrap gap-4">
               <BtnPrimary onClick={onIniciar} disabled={loading}>
-                Iniciar sesión
+                {loading ? "Procesando..." : "Iniciar sesión"}
               </BtnPrimary>
-              <BtnGhost onClick={onFinalizar} disabled={loading || !dispositivoId}>
+              <BtnSecondary
+                onClick={onFinalizar}
+                disabled={loading || !dispositivoId}
+              >
                 Finalizar sesión
-              </BtnGhost>
-              {/* NUEVOS: solo habilitados si hay dispositivo seleccionado */}
-          <BtnGhost
-            onClick={async () => {
-              if (!dispositivoId) { setMsg("Selecciona dispositivo."); return; }
-              if (!confirm("¿Borrar asistencias INVÁLIDAS de HOY de este dispositivo?")) return;
-              setLoading(true);
-              try {
-                const r = await apiPurgeInvalid({ dispositivoId }); // hoy por defecto
-                setMsg(`Inválidas borradas: ${r.borradas}`);
-                // refresca la vista actual
-                if (enSesion) await loadDelDia();
-                else if (resumen) setResumen(resumen.filter(x => x.estado_final !== "ausente")); // opcional
-              } catch (e: any) { setMsg("Error al borrar inválidas: " + e?.message); }
-              finally { setLoading(false); }
-            }}
-            disabled={loading || !dispositivoId}
-          >
-            Borrar inválidas (hoy)
-          </BtnGhost>
+              </BtnSecondary>
+              <div className="flex gap-4">
+                <BtnGhost
+                  onClick={async () => {
+                    if (!dispositivoId) {
+                      setMsg("Selecciona dispositivo.");
+                      return;
+                    }
+                    if (
+                      !confirm(
+                        "¿Borrar asistencias INVÁLIDAS de HOY de este dispositivo?"
+                      )
+                    )
+                      return;
+                    setLoading(true);
+                    try {
+                      const r = await apiPurgeInvalid({ dispositivoId });
+                      setMsg(`Inválidas borradas: ${r.borradas}`);
+                      if (enSesion) await loadDelDia();
+                      else if (resumen)
+                        setResumen(
+                          resumen.filter((x) => x.estado_final !== "ausente")
+                        );
+                    } catch (e: any) {
+                      setMsg("Error al borrar inválidas: " + e?.message);
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                  disabled={loading || !dispositivoId}
+                >
+                  Borrar inválidas (hoy)
+                </BtnGhost>
 
-          <BtnGhost
-            onClick={async () => {
-              if (!dispositivoId) { setMsg("Selecciona dispositivo."); return; }
-              if (!confirm("⚠️ Esto borrará TODAS las asistencias de HOY de este dispositivo. ¿Continuar?")) return;
-              setLoading(true);
-              try {
-                const r = await apiPurgeAll({ dispositivoId }); // hoy por defecto
-                setMsg(`Asistencias borradas: ${r.borradas}`);
-                if (enSesion) await loadDelDia(); else setResumen(null);
-              } catch (e: any) { setMsg("Error al borrar asistencias: " + e?.message); }
-              finally { setLoading(false); }
-            }}
-            disabled={loading || !dispositivoId}
-          >
-            Borrar asistencias (hoy)
-          </BtnGhost>
-              {msg && <span className="text-sm text-u-navy/80 ml-2">{msg}</span>}
+                <BtnGhost
+                  onClick={async () => {
+                    if (!dispositivoId) {
+                      setMsg("Selecciona dispositivo.");
+                      return;
+                    }
+                    if (
+                      !confirm(
+                        "⚠️ Esto borrará TODAS las asistencias de HOY de este dispositivo. ¿Continuar?"
+                      )
+                    )
+                      return;
+                    setLoading(true);
+                    try {
+                      const r = await apiPurgeAll({ dispositivoId });
+                      setMsg(`Asistencias borradas: ${r.borradas}`);
+                      if (enSesion) await loadDelDia();
+                      else setResumen(null);
+                    } catch (e: any) {
+                      setMsg("Error al borrar asistencias: " + e?.message);
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                  disabled={loading || !dispositivoId}
+                >
+                  Borrar asistencias (hoy)
+                </BtnGhost>
+              </div>
             </div>
+
+            {msg && (
+              <div className="mt-6 p-5 bg-u-blue/10 border-l-4 border-u-blue rounded-xl">
+                <p className="text-u-navy font-medium text-lg">{msg}</p>
+              </div>
+            )}
           </div>
         </section>
 
-        {/* Vista resumen (tras finalizar) */}
         {resumen && (
-          <section className="bg-white rounded-xl2 border border-u-gray-200 shadow-card">
-            <div className="p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-lg font-semibold text-u-navy">Resumen (presentes / ausentes)</h2>
-                <div className="flex items-center gap-2">
+          <section className="bg-white rounded-3xl border-2 border-u-gray-200 shadow-2xl overflow-hidden">
+            <div className="bg-gradient-to-r from-u-blue/5 to-u-red/5 px-8 py-6 border-b-2 border-u-gray-200">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <h2 className="text-3xl font-bold text-u-navy flex items-center gap-3">
+                  <span className="inline-block w-3 h-8 bg-u-red rounded-full"></span>
+                  Resumen de Asistencia
+                </h2>
+                <div className="flex items-center gap-3">
                   <select
                     value={orden}
                     onChange={(e) => setOrden(e.target.value as any)}
-                    className="rounded-lg border border-u-gray-200 px-3 py-1"
+                    className="rounded-xl border-2 border-u-gray-200 px-5 py-3 text-base font-medium bg-white hover:border-u-blue focus:border-u-blue focus:ring-4 focus:ring-u-blue/20 outline-none"
                   >
                     <option value="llegada">Orden de llegada</option>
                     <option value="estado">Estado</option>
                     <option value="alfabetico">Alfabético</option>
                   </select>
                   <button
-                    className="rounded-lg border border-u-gray-200 px-3 py-1 hover:bg-u-gray-50"
+                    className="rounded-xl border-2 border-u-gray-200 px-5 py-3 text-base font-medium hover:bg-u-gray-50 hover:border-u-blue"
                     onClick={() => setOrdenDesc((v) => !v)}
                     title="Invertir orden"
                   >
-                    {ordenDesc ? "Desc" : "Asc"}
+                    {ordenDesc ? "↓ Desc" : "↑ Asc"}
                   </button>
                 </div>
               </div>
+            </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left border-b border-u-gray-200 bg-u-gray-50 text-u-navy/80">
-                      <Th>Alumno</Th>
-                      <Th>Estado</Th>
-                      <Th>Llegada</Th>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-gradient-to-r from-u-navy to-u-blue text-white">
+                    <Th>Alumno</Th>
+                    <Th>Estado</Th>
+                    <Th>Llegada</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {getResumenOrdenado().map((r, idx) => (
+                    <tr
+                      key={r.alumno_id}
+                      className={`border-b border-u-gray-100 hover:bg-u-gray-50 ${
+                        idx % 2 === 0 ? "bg-white" : "bg-u-gray-50/50"
+                      }`}
+                    >
+                      <Td className="font-semibold text-u-navy">
+                        {r.alumno_nombre}
+                      </Td>
+                      <Td>
+                        <Badge estado={r.estado_final} />
+                      </Td>
+                      <Td className="font-mono text-u-navy/80">
+                        {r.llegada
+                          ? new Date(r.llegada).toLocaleTimeString("es-AR", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              second: "2-digit",
+                            })
+                          : "—"}
+                      </Td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {getResumenOrdenado().map((r) => (
-                      <tr key={r.alumno_id} className="border-b last:border-0 border-u-gray-100">
-                        <Td>{r.alumno_nombre}</Td>
-                        <Td>
-                          <span
-                            className={
-                              "inline-flex items-center rounded-full px-2 py-0.5 text-xs " +
-                              (r.estado_final === "presente"
-                                ? "bg-green-100 text-green-700"
-                                : "bg-red-100 text-red-700")
-                            }
-                          >
-                            {r.estado_final}
-                          </span>
-                        </Td>
-                        <Td>{r.llegada ? new Date(r.llegada).toLocaleTimeString() : "—"}</Td>
-                      </tr>
-                    ))}
-                    {(!resumen || resumen.length === 0) && (
-                      <tr>
-                        <Td colSpan={3} className="text-u-navy/60 py-6">
-                          Sin datos.
-                        </Td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                  {(!resumen || resumen.length === 0) && (
+                    <tr>
+                      <Td
+                        colSpan={3}
+                        className="text-center text-u-navy/60 py-12 text-xl"
+                      >
+                        Sin datos disponibles
+                      </Td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </section>
         )}
 
-        {/* Vista live (solo si hay sesión) */}
         {!resumen && enSesion && (
-          <section className="bg-white rounded-xl2 border border-u-gray-200 shadow-card">
-            <div className="p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-lg font-semibold text-u-navy">Asistencias de hoy (en vivo)</h2>
-                <BtnGhost onClick={loadDelDia}>Actualizar</BtnGhost>
+          <section className="bg-white rounded-3xl border-2 border-u-gray-200 shadow-2xl overflow-hidden">
+            <div className="bg-gradient-to-r from-u-blue/5 to-u-red/5 px-8 py-6 border-b-2 border-u-gray-200">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <h2 className="text-3xl font-bold text-u-navy flex items-center gap-3">
+                  <span className="inline-block w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
+                  Asistencias en Vivo
+                </h2>
+                <BtnSecondary onClick={loadDelDia}>🔄 Actualizar</BtnSecondary>
               </div>
+            </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left border-b border-u-gray-200 bg-u-gray-50 text-u-navy/80">
-                      <Th>Hora</Th>
-                      <Th>Alumno</Th>
-                      <Th>UID</Th>
-                      <Th>Curso</Th>
-                      <Th>Dispositivo</Th>
-                      <Th>Estado</Th>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-gradient-to-r from-u-navy to-u-blue text-white">
+                    <Th>Hora</Th>
+                    <Th>Alumno</Th>
+                    <Th>UID</Th>
+                    <Th>Curso</Th>
+                    <Th>Dispositivo</Th>
+                    <Th>Estado</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, idx) => (
+                    <tr
+                      key={r.id}
+                      className={`border-b border-u-gray-100 hover:bg-u-gray-50 ${
+                        idx % 2 === 0 ? "bg-white" : "bg-u-gray-50/50"
+                      }`}
+                    >
+                      <Td className="font-mono text-u-navy/80">
+                        {new Date(r.visto_en).toLocaleTimeString("es-AR", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          second: "2-digit",
+                        })}
+                      </Td>
+                      <Td className="font-semibold text-u-navy">
+                        {r.alumno?.nombre ?? "—"}
+                      </Td>
+                      <Td className="font-mono text-sm text-u-navy/70">
+                        {r.rfid_crudo}
+                      </Td>
+                      <Td className="text-u-navy/80">
+                        {r.curso?.nombre ?? "—"}
+                      </Td>
+                      <Td className="text-u-navy/80">
+                        {r.dispositivo?.nombre ?? r.dispositivo?.id ?? "—"}
+                      </Td>
+                      <Td>
+                        <Badge estado={r.estado} />
+                      </Td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((r) => (
-                      <tr key={r.id} className="border-b last:border-0 border-u-gray-100">
-                        <Td>{new Date(r.visto_en).toLocaleString()}</Td>
-                        <Td>{r.alumno?.nombre ?? "—"}</Td>
-                        <Td className="font-mono">{r.rfid_crudo}</Td>
-                        <Td>{r.curso?.nombre ?? "—"}</Td>
-                        <Td>{r.dispositivo?.nombre ?? r.dispositivo?.id ?? "—"}</Td>
-                        <Td>
-                          <Badge estado={r.estado} />
-                        </Td>
-                      </tr>
-                    ))}
-                    {rows.length === 0 && (
-                      <tr>
-                        <Td colSpan={6} className="text-u-navy/60 py-6">
-                          Sin registros aún…
-                        </Td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                  {rows.length === 0 && (
+                    <tr>
+                      <Td
+                        colSpan={6}
+                        className="text-center text-u-navy/60 py-12 text-xl"
+                      >
+                        Esperando registros de asistencia...
+                      </Td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </section>
         )}
 
-        {/* Mensaje por defecto si no hay sesión ni resumen */}
         {!resumen && !enSesion && (
-          <section className="bg-white rounded-xl2 border border-u-gray-200 shadow-card">
-            <div className="p-5 text-u-navy/70">
-              Selecciona dispositivo, curso y docente. Luego presiona <b>Iniciar sesión</b> para ver las asistencias del día.
+          <section className="bg-gradient-to-br from-white to-u-gray-50 rounded-3xl border-2 border-dashed border-u-gray-200 shadow-xl">
+            <div className="p-12 text-center">
+              <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-u-blue/10 mb-6">
+                <span className="text-5xl">📋</span>
+              </div>
+              <h3 className="text-2xl font-bold text-u-navy mb-4">
+                Comienza una nueva sesión
+              </h3>
+              <p className="text-lg text-u-navy/70 max-w-2xl mx-auto leading-relaxed">
+                Selecciona el dispositivo, curso y docente en el panel superior.
+                Luego presiona{" "}
+                <span className="font-bold text-u-blue">Iniciar sesión</span>{" "}
+                para comenzar a registrar las asistencias del día en tiempo
+                real.
+              </p>
             </div>
           </section>
         )}
@@ -437,13 +547,16 @@ function Select(props: {
   const { label, value, onChange, placeholder, options, disabled } = props;
   return (
     <div>
-      <label className="block text-sm text-u-navy/80 mb-1">{label}</label>
+      <label className="block text-base font-bold text-u-navy mb-3">
+        {label}
+      </label>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        className="w-full rounded-xl border border-u-gray-200 bg-white px-3 py-2 shadow-sm
-                   focus:outline-none focus:ring-2 focus:ring-u-blue/30 disabled:bg-u-gray-100"
+        className="w-full rounded-xl border-2 border-u-gray-200 bg-white px-5 py-4 text-base font-medium
+                   shadow-sm hover:border-u-blue focus:border-u-blue focus:ring-4 focus:ring-u-blue/20 
+                   outline-none disabled:bg-u-gray-100 disabled:cursor-not-allowed"
       >
         <option value="">{placeholder}</option>
         {options.map((o) => (
@@ -459,12 +572,37 @@ function Select(props: {
 function BtnPrimary({
   children,
   ...p
-}: { children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+}: {
+  children: React.ReactNode;
+} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       {...p}
       className={
-        "rounded-xl bg-u-blue text-white px-4 py-2 hover:bg-u-navy transition disabled:opacity-50 " +
+        "rounded-xl bg-gradient-to-r from-u-blue to-u-navy text-white px-8 py-4 text-lg font-bold " +
+        "shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 " +
+        "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 " +
+        (p.className ?? "")
+      }
+    >
+      {children}
+    </button>
+  );
+}
+
+function BtnSecondary({
+  children,
+  ...p
+}: {
+  children: React.ReactNode;
+} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...p}
+      className={
+        "rounded-xl bg-gradient-to-r from-u-red to-[#c91d24] text-white px-8 py-4 text-lg font-bold " +
+        "shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 " +
+        "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 " +
         (p.className ?? "")
       }
     >
@@ -476,12 +614,16 @@ function BtnPrimary({
 function BtnGhost({
   children,
   ...p
-}: { children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+}: {
+  children: React.ReactNode;
+} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       {...p}
       className={
-        "rounded-xl border border-u-gray-200 px-4 py-2 hover:bg-u-gray-50 transition disabled:opacity-50 " +
+        "rounded-xl border-2 border-u-gray-200 bg-white px-8 py-4 text-lg font-semibold text-u-navy " +
+        "hover:bg-u-gray-50 hover:border-u-blue shadow-md hover:shadow-lg " +
+        "disabled:opacity-50 disabled:cursor-not-allowed " +
         (p.className ?? "")
       }
     >
@@ -491,35 +633,43 @@ function BtnGhost({
 }
 
 function Th({ children }: { children: React.ReactNode }) {
-  return <th className="py-2 pr-3 font-semibold">{children}</th>;
+  return <th className="py-5 px-6 font-bold text-lg text-left">{children}</th>;
 }
 
 function Td({
   children,
   className = "",
   ...p
-}: { children: React.ReactNode } & React.TdHTMLAttributes<HTMLTableCellElement>) {
+}: {
+  children: React.ReactNode;
+} & React.TdHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <td {...p} className={"py-2 pr-3 " + className}>
+    <td {...p} className={"py-5 px-6 text-base " + className}>
       {children}
     </td>
   );
 }
 
 function Badge({ estado }: { estado: string }) {
-  const map: Record<string, string> = {
-    presente: "bg-green-100 text-green-700",
-    no_inscripto: "bg-yellow-100 text-yellow-700",
-    invalido: "bg-red-100 text-red-700",
-    sin_sesion: "bg-gray-200 text-gray-800",
+  const map: Record<string, { bg: string; text: string; icon: string }> = {
+    presente: { bg: "bg-green-100", text: "text-green-700", icon: "✓" },
+    ausente: { bg: "bg-red-100", text: "text-red-700", icon: "✗" },
+    no_inscripto: { bg: "bg-yellow-100", text: "text-yellow-700", icon: "⚠" },
+    invalido: { bg: "bg-red-100", text: "text-red-700", icon: "✗" },
+    sin_sesion: { bg: "bg-gray-200", text: "text-gray-800", icon: "—" },
   };
+
+  const style = map[estado] || {
+    bg: "bg-gray-100",
+    text: "text-gray-700",
+    icon: "?",
+  };
+
   return (
     <span
-      className={
-        "inline-flex items-center rounded-full px-2 py-0.5 text-xs " +
-        (map[estado] || "bg-gray-100 text-gray-700")
-      }
+      className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-base font-bold shadow-sm ${style.bg} ${style.text}`}
     >
+      <span className="text-lg">{style.icon}</span>
       {estado}
     </span>
   );
